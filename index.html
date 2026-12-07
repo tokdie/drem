@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TW One-Button v6 · TRON-first</title>
+<title>TW One-Button v6.1 · TRON-first</title>
 <style>
  :root{--bg:#0b0f14;--card:#121821;--card2:#0f141c;--line:#1e2937;--txt:#dbe4ee;--dim:#8294aa;--acc:#14b8a6;--bad:#ef4444;--ok:#22c55e}
  *{box-sizing:border-box}
@@ -17,7 +17,7 @@
  .sm{font-size:13px;padding:9px}
  input{width:100%;background:#0a1017;border:1px solid var(--line);border-radius:8px;color:var(--txt);padding:9px;font:inherit;margin-top:6px}
  #log,#out,#tout{background:var(--card2);border:1px solid var(--line);border-radius:9px;padding:8px;min-height:42px}
- #log{height:150px;overflow:auto;font:11.5px ui-monospace,Menlo,monospace;margin-top:6px}
+ #log{height:170px;overflow:auto;font:11.5px ui-monospace,Menlo,monospace;margin-top:6px}
  #log div{padding:1px 0;border-bottom:1px dashed #16202c}
  details{margin-top:10px}summary{cursor:pointer;color:var(--dim);font-size:13px}
  .hint{color:var(--dim);font-size:12px;margin-top:5px}
@@ -26,28 +26,23 @@
 </head>
 <body>
 
-<!-- Официальные пакеты, версии проверены в реестре npm 07.12.2026 -->
-<script src="https://cdn.jsdelivr.net/npm/@walletconnect/sign-client@2.26.1/dist/index.umd.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@tronweb3/tronwallet-adapters@1.3.4/lib/umd/index.js"></script>
-
 <div class="row" id="badges">
  <span id="b6963" class="badge">EIP-6963: скан…</span>
  <span id="bUmd" class="badge">ТРОН адаптеры: …</span>
 </div>
 
-<h2>① TRON внутри кошелька — официальный @tronweb3 TrustAdapter (UMD)</h2>
+<h2>① TRON внутри кошелька — TrustAdapter (@tronweb3, авто-загрузка CDN)</h2>
 <div class="btn sm" id="trConn">🔗 TrustAdapter.connect() → адрес</div>
 <div class="btn sm" id="trSign">✍️ Adapter.signMessage()</div>
-<div class="btn sm" id="trBal">💰 USDT TRC20 balanceOf (trongrid, без библиотек)</div>
+<div class="btn sm" id="trBal">💰 USDT TRC20 balanceOf (trongrid)</div>
 <input id="usdtC" value="TR7NH6jeTDgKKnJ89KKfBTTtVjyxkxSUorT" spellcheck="false">
 <div id="tout"></div>
 
-<h2>② TRON из внешнего Safari — WalletConnectWalletAdapter 3.x</h2>
+<h2>② TRON из внешнего Safari — WalletConnectWalletAdapter</h2>
 <button class="btn big" id="goB">🚀 Открыть Trust и подключиться (TRC20)</button>
 <input id="pid" placeholder="Project ID с dashboard.reown.com">
 <div id="out"></div>
 <div class="btn sm" id="trSign2">✍️ signMessage через подключённый WC-адаптер</div>
-<div class="hint">Адаптер сам строит wc-URI и диплинк link.trustwallet.com/wc?uri=…</div>
 
 <h2>③ Прямой платёж USDT TRC20 диплинком /send</h2>
 <div class="row"><input id="sendTo" placeholder="Адрес получателя T…" style="margin-top:0"><input id="sendAmt" placeholder="Сумма" value="10" style="max-width:90px;margin-top:0"></div>
@@ -55,143 +50,171 @@
 
 <details><summary>Эксперименты и старые пути</summary>
  <button class="btn sm" id="enB">🔧 trust://browser_enable</button>
- <button class="btn sm" id="akB">⚡ AppKit 2.0.0 через esm.sh (тестовый режим)</button>
- <button class="btn sm" id="xMain">★ https://trustwallet.com/open_url (гипотеза AASA /*)</button>
+ <button class="btn sm" id="akB">⚡ AppKit 2.0.0 через esm.sh (тестовый)</button>
+ <button class="btn sm" id="xMain">★ https://trustwallet.com/open_url coin_id=195</button>
  <button class="btn sm" id="evmOld">EVM WC из v5 (проверенный)</button>
 </details>
 
 <h2>Журнал</h2>
 <div id="log"></div>
-<p class="hint">Листинг в <a href="https://github.com/trustwallet/dapp-list">dapp-list</a> → сайт появится во вкладке Discover кошелька.</p>
+<p class="hint"><a href="https://github.com/trustwallet/dapp-list">dapp-list</a> → сайт в Discover.</p>
 
 <script>
 const $=id=>document.getElementById(id);
 const ts=()=>new Date().toLocaleTimeString('ru-RU',{hour12:false});
-const log=(m,c)=>{const d=document.createElement('div');d.textContent=`[${ts()}] ${m}`;if(c)d.style.color=c;$('log').prepend(d)};
+const _seen={};
+const log=(m,c)=>{if(_seen[m]&&Date.now()-_seen[m]<1500)return;_seen[m]=Date.now();
+  const d=document.createElement('div');d.textContent=`[${ts()}] ${m}`;if(c)d.style.color=c;$('log').prepend(d)};
 const enc=s=>encodeURIComponent(s);
-const fire=(href,label,c)=>{log('▶ '+label+' → '+href.slice(0,120)+(href.length>120?'…':''),c||'#7dd3fc');const a=document.createElement('a');a.href=href;a.rel='noopener';a.style.display='none';document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),800)};
+const fire=(href,label,c)=>{log('▶ '+label+' → '+href.slice(0,120)+(href.length>120?'…':''),c||'#7dd3fc');
+  const a=document.createElement('a');a.href=href;a.rel='noopener';a.style.display='none';
+  document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),800)};
 const TARGET='https://tokdie.github.io/drem/';
 const USDT='TR7NH6jeTDgKKnJ89KKfBTTtVjyxkxSUorT';
+function loadScript(src){return new Promise((ok,nope)=>{
+  const s=document.createElement('script');s.src=src;s.async=true;
+  s.onload=()=>ok(src);s.onerror=()=>noe(new Error('onerror '+src.slice(-40)));
+  document.head.appendChild(s)})}
 
-/* ---------- EIP-6963 discovery (mipd 0.0.7) ---------- */
+/* ---------- EIP-6963 ---------- */
 (async()=>{
   try{
     const {createStore}=await import('https://esm.sh/mipd@0.0.7');
-    const store=createStore();
-    store.subscribe(list=>{
-      $('b6963').textContent=list.length?'EIP-6963: '+list.map(p=>p.info.name).join(', '):'EIP-6963: провайдеров не найдено';
+    createStore().subscribe(list=>{
+      $('b6963').textContent=list.length?'EIP-6963: '+list.map(p=>p.info.name).join(', '):'EIP-6963: нет провайдеров';
       $('b6963').className='badge'+(list.length?' ok':'');
     });
     document.dispatchEvent(new Event('eip6963:requestProvider'));
   }catch(e){$('b6963').textContent='EIP-6963: недоступен'}
 })();
 
-/* ---------- статус UMD бандла ---------- */
-(function(){
-  setTimeout(()=>{
-    const NS=window['@tronweb3/tronwallet-adapters'];
-    $('bUmd').textContent=NS?('ТРОН адаптеры ✅ '+Object.keys(NS).filter(k=>/Adapter|Network/.test(k)).slice(0,3).join(',')+'…'):'ТРОН адаптеры: CDN не загрузился';
-    $('bUmd').className='badge'+(NS?' ok':'');
-  },900);
-})();
-
-/* ---------- ① TrustAdapter in-app ---------- */
-let trust=null;
-function ensureTrust(){
-  const NS=window['@tronweb3/tronwallet-adapters'];
-  if(!NS){log('❌ UMD-бандл адаптеров не загрузился','#ef4444');return null}
-  if(!trust){
-    const Ctor=NS.TrustAdapter||NS['TronWalletAdapterTrust'];
-    if(!Ctor){log('❌ нет TrustAdapter в ['+Object.keys(NS).slice(0,10).join(',')+']','#ef4444');return null}
-    trust=new Ctor();
-    try{trust.on&&trust.on('connect',a=>log('🔗 adapter event: connect'))}catch(e){}
+/* ---------- Умная загрузка UMD-бандла адаптеров ---------- */
+const ADP_URLS=[
+ 'https://cdn.jsdelivr.net/npm/@tronweb3/tronwallet-adapters@1.3.4/lib/umd/index.js',
+ 'https://cdn.jsdelivr.net/npm/@tronweb3/tronwallet-adapters@1.3.4/dist/umd/index.js',
+ 'https://unpkg.com/@tronweb3/tronwallet-adapters@1.3.4/lib/umd/index.js',
+ 'https://cdn.jsdelivr.net/npm/@tronweb3/tronwallet-adapters/lib/umd/index.js'
+];
+let NS=null;
+function findNS(){
+  let n=window['@tronweb3/tronwallet-adapters']||window.TronWalletAdapters||window.tronwalletAdapters;
+  if(n&&(n.TrustAdapter||n['TronWalletAdapterTrust']))return n;
+  // скан всех новых глобалов по содержимому
+  for(const k of Object.keys(window)){
+    const v=window[k];
+    if(v&&typeof v==='object'&&v.TrustAdapter)return v;
   }
-  return trust;
+  return null;
 }
-$('trConn').onclick=async()=>{
-  const t=ensureTrust();if(!t)return;
+async function ensureNS(){
+  if(NS)return NS;
+  NS=findNS();
+  if(NS)return log('ℹ️ адаптеры уже были на странице'),NS;
+  for(const u of ADP_URLS){
+    try{
+      await loadScript(u);
+      NS=findNS();
+      if(NS){
+        log('✅ адаптеры загружены: '+u.replace('https://cdn.jsdelivr.net/npm/',''),'#22c55e');
+        log('   ключ окна: '+Object.keys(window).find(k=>window[k]===NS)+' · классы: '
+            +Object.keys(NS).filter(k=>/adapter/i.test(k)).slice(0,6).join(', '));
+        $('bUmd').textContent='ТРОН адаптеры ✅';$('bUmd').className='badge ok';
+        return NS;
+      }
+      log('⚠️ скрипт загрузился, но глобал не найден ('+u.split('/npm/')[1]+')','#fbbf24');
+    }catch(e){log('⚠️ '+u.replace('https://cdn.jsdelivr.net/npm/','')+' — ошибка','#fbbf24')}
+  }
+  $('bUmd').textContent='ТРОН адаптеры ❌ CDN';
+  log('❌ ни один из '+ADP_URLS.length+' URL не дал рабочий бандл','#ef4444');
+  return null;
+}
+
+/* ---------- ① TrustAdapter ---------- */
+let trust=null;
+function pick(rgx){
+  for(const [k,v] of Object.entries(NS))
+    if(typeof v==='function'&&rgx.test(k))return {k,v};
+  return null;
+}
+$('trConn').onclick=async e=>{
+  e.preventDefault();
+  NS=await ensureNS();if(!NS)return;
+  const f=pick(/trust/i)||pick(/\/trust\//i);
+  if(!f){log('❌ в бандле ['+Object.keys(NS).slice(0,12).join(',')+'] нет Trust*','#ef4444');return}
   try{
-    await t.connect();
-    const a=t.address;
-    $('tout').textContent='Адрес: '+a;
-    log('✅ TrustAdapter адрес: '+a,'#4ade80');
-  }catch(e){log('❌ connect: '+(e.message||e),'#ef4444')}
+    trust=new f.v();
+    await trust.connect();
+    $('tout').textContent='Адрес: '+trust.address;
+    log(`✅ [${f.k}] подключено: ${trust.address}`,'#4ade80');
+  }catch(err){log(`❌ ${f.k}: `+(err.message||err),'#ef4444')}
 };
 $('trSign').onclick=async()=>{
-  const t=ensureTrust();if(!t)return;
+  if(!trust){log('❌ сначала 🔗 connect','#ef4444');return}
   try{
-    const sig=await t.signMessage('TW_TRC20_TEST');
+    const sig=await trust.signMessage('TW_TRC20_TEST');
     $('tout').textContent='Подпись: '+String(sig).slice(0,80)+'…';
     log('✅ signMessage ок','#4ade80');
-  }catch(e){log('❌ signMessage: '+(e.message||e),'#ef4444')}
+  }catch(e){log('❌ sign: '+(e.message||e),'#ef4444')}
 };
-
-/* base58Check → hex20 (для ABI-параметра balanceOf) */
 async function b58toHex20(b58){
   const ALP='123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
   let num=0n;for(const ch of b58)num=num*58n+BigInt(ALP.indexOf(ch));
   let bytes=[];while(num>0n){bytes.unshift(Number(num&255n));num>>=8n}
   while(bytes.length<25)bytes.unshift(0);
   const data=new Uint8Array(bytes.slice(0,21));
-  const chkBytes=new Uint8Array(bytes.slice(0,21));
-  let h1=new Uint8Array(await crypto.subtle.digest('SHA-256',chkBytes));
-  let h2=new Uint8Array(await crypto.subtle.digest('SHA-256',h1));
-  const chk=[...bytes.slice(21)];
-  if([...h2].slice(0,4).join()!==chk.join())throw new Error('checksum');
+  const h1=new Uint8Array(await crypto.subtle.digest('SHA-256',new Uint8Array(bytes.slice(0,21))));
+  const h2=new Uint8Array(await crypto.subtle.digest('SHA-256',h1));
+  if([...bytes.slice(21)].join()!==[...h2].slice(0,4).join())throw new Error('checksum');
   return [...data.slice(1)].map(b=>b.toString(16).padStart(2,'0')).join('');
 }
 $('trBal').onclick=async()=>{
-  const t=ensureTrust();if(!t)return;
   try{
-    const addr=t.address||($('tout').textContent.match(/T[1-9A-HJ-NP-Za-km-z]{33}/)||[])[0];
-    if(!addr)throw new Error('сначала ① connect');
-    const contract=$('usdtC').value.trim()||USDT;
+    const addr=trust&&trust.address||($('tout').textContent.match(/T[1-9A-HJ-NP-Za-km-z]{33}/)||[])[0];
+    if(!addr)throw new Error('нет адреса — сделай 🔗');
     const p32=(await b58toHex20(addr)).padStart(64,'0');
-    const r=await fetch('https://api.trongrid.io/wallet/triggerconstantcontract',{
-      method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({owner_address:addr,contract_address:contract,
-        function_selector:'balanceOf(address)',parameter:p32,visible:true})
-    });
+    const r=await fetch('https://api.trongrid.io/wallet/triggerconstantcontract',{method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({owner_address:addr,contract_address:$('usdtC').value.trim()||USDT,
+        function_selector:'balanceOf(address)',parameter:p32,visible:true})});
     const j=await r.json();
     const hex=j?.constant_result?.[0];
-    if(!hex)throw new Error(j?.message||JSON.stringify(j).slice(0,120));
+    if(hex===undefined)throw new Error(j?.message||JSON.stringify(j).slice(0,100));
     const val=parseInt(hex,16)/1e6;
     $('tout').textContent=`Баланс: ${val.toLocaleString('ru-RU')} USDT (${addr})`;
     log(`✅ balanceOf = ${val} USDT`,'#4ade80');
   }catch(e){log('❌ balanceOf: '+(e.message||e),'#ef4444')}
 };
 
-/* ---------- ② WalletConnectWalletAdapter (TRON из Safari) ---------- */
+/* ---------- ② WalletConnectWalletAdapter ---------- */
 let wcTr=null;
-$('goB').onclick=async()=>{
+$('goB').onclick=async e=>{
+  e.preventDefault();
   const pid=$('pid').value.trim();
   if(!pid){log('❌ Вставь Project ID','#ef4444');return}
   localStorage.setItem('tw_pid',pid);
-  const NS=window['@tronweb3/tronwallet-adapters'];
-  const Ctor=NS&&(NS.WalletConnectWalletAdapter||NS['TronWalletAdapterWalletconnect']);
-  if(!Ctor){log('❌ нет WalletConnectWalletAdapter в UMD-бандле','#ef4444');return}
+  NS=await ensureNS();if(!NS)return;
+  const wc=pick(/walletconnect/i);
+  if(!wc){log('❌ в бандле ['+Object.keys(NS).slice(0,12).join(',')+'] нет WalletConnect*','#ef4444');return}
   try{
     if(!wcTr){
-      wcTr=new Ctor({
-        network: NS.NetworkType ? NS.NetworkType.Mainnet : undefined,
-        options:{projectId:pid},
-        // диплинк кошелька строится адаптером автоматически
+      wcTr=new wc.v({
+        network:NS.NetworkType?NS.NetworkType.Mainnet:undefined,
+        options:{projectId:pid}
       });
-      try{wcTr.on('connect',a=>log('🔗 WC connect event'))}catch(e){}
     }
     log('⚙️ открываю Trust через WC…','#22d3ee');
     await wcTr.connect();
     $('out').textContent='✅ TRON адрес: '+wcTr.address;
     log(`✅ подключено: ${wcTr.address}`,'#4ade80');
-  }catch(e){log('❌ WC connect: '+(e.message||e),'#ef4444')}
+  }catch(err){log('❌ WC connect: '+(err.message||err),'#ef4444')}
 };
 $('trSign2').onclick=async()=>{
-  if(!wcTr){log('❌ сначала ② connect','#ef4444');return}
+  if(!wcTr){log('❌ сначала 🚀 connect','#ef4444');return}
   try{
     const sig=await wcTr.signMessage('TW_TRC20_WC_TEST');
     $('out').textContent='Подпись: '+String(sig).slice(0,80)+'…';
     log('✅ WC signMessage ок','#4ade80');
-  }catch(e){log('❌ '+ (e.message||e),'#ef4444')}
+  }catch(e){log('❌ '+(e.message||e),'#ef4444')}
 };
 $('pid').value=localStorage.getItem('tw_pid')||'';
 
@@ -209,7 +232,6 @@ $('xMain').onclick=e=>{
   e.preventDefault();
   fire(`https://trustwallet.com/open_url?coin_id=195&url=${enc(TARGET)}`,'★ main-domain open_url','#a78bfa');
 };
-/* EVM проверенный путь из v5 */
 let evmProv=null,evmUri='';
 $('evmOld').onclick=async e=>{
   e.preventDefault();
@@ -228,28 +250,27 @@ $('evmOld').onclick=async e=>{
     else log('⏳ URI генерируется, жми ещё раз','#fbbf24');
   }catch(err){log('❌ '+(err.message||err),'#ef4444')}
 };
-/* AppKit экспериментальный */
 $('akB').onclick=async e=>{
   e.preventDefault();
   const pid=$('pid').value.trim();
   if(!pid){log('❌ Project ID','#ef4444');return}
   try{
-    log('⚡ импорт @reown/appkit@2.0.0 (esm.sh)…','#c4b5fd');
     const mod=await import('https://esm.sh/@reown/appkit@2.0.0');
     const createAppKit=mod.createAppKit||mod.default?.createAppKit;
-    const tronMod=await import('https://esm.sh/@reown/appkit-adapter-tron@2.0.0').catch(()=>null);
-    const adapters=[];
-    if(tronMod){
-      const TC=Object.values(tronMod).find(v=>typeof v==='function'&&/tron/i.test(v.name||''));
-      if(TC)adapters.push(new TC());
-      else log('ℹ️ adapter-tron экспорты: '+Object.keys(tronMod).join(','),'#c4b5fd');
-    }
-    window.__ak=createAppKit({projectId:pid,networks:['tron:728126428'],adapters});
-    log('⚡ AppKit создан; открываю модалку…','#c4b5fd');
+    let tronC=null;
+    try{
+      const tm=await import('https://esm.sh/@reown/appkit-adapter-tron@2.0.0');
+      tronC=Object.values(tm).find(v=>typeof v==='function'&&/tron/i.test(String(v.name||'')));
+      if(!tronC)log('ℹ️ adapter-tron экспорты: '+Object.keys(tm).join(','),'#c4b5fd');
+    }catch(_){log('ℹ️ adapter-tron недоступен — только базовая модалка','#c4b5fd')}
+    const cfg={projectId:pid,networks:['tron:728126428']};
+    if(tronC)cfg.adapters=[new tronC()];
+    window.__ak=createAppKit(cfg);
+    log('⚡ AppKit создан → модалка','#c4b5fd');
     window.__ak.open();
-  }catch(err){log('❌ AppKit: '+(err.message||err)+' (тестовый режим может требовать сборщик)','#ef4444')}
+  }catch(err){log('❌ AppKit: '+(err.message||err),'#ef4444')}
 };
-log('v6 TRON-first готов. ① внутри кошелька → ② Safari/Адаптер WC → ③ /send.','#94a3b8');
+log('v6.1: ленивый загрузчик адаптеров + автоскан глобалов. Нажми 🔗 для проверки.','#94a3b8');
 </script>
 </body>
 </html>
