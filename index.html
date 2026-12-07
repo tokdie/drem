@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TW One-Button v6.1 · TRON-first</title>
+<title>TW One-Button v6.4 · TRON-first</title>
 <style>
  :root{--bg:#0b0f14;--card:#121821;--card2:#0f141c;--line:#1e2937;--txt:#dbe4ee;--dim:#8294aa;--acc:#14b8a6;--bad:#ef4444;--ok:#22c55e}
  *{box-sizing:border-box}
@@ -44,6 +44,7 @@
 <input id="pid" placeholder="Project ID с dashboard.reown.com">
 <div id="out"></div>
 <div class="btn sm" id="trSign2">✍️ signMessage через подключённый WC-адаптер</div>
+<div class="btn sm" id="wcUL">🌐 если схема не сработала — universal link (кэп: URI тот же)</div>
 
 <h2>③ Прямой платёж USDT TRC20 диплинком /send</h2>
 <div class="row"><input id="sendTo" placeholder="Адрес получателя T…" style="margin-top:0"><input id="sendAmt" placeholder="Сумма" value="10" style="max-width:90px;margin-top:0"></div>
@@ -227,6 +228,7 @@ async function wcInit(pid){
     featuredWalletIds:['4622a2b2d6af1c9844944291e5e7351a6aa24cd7b23099efac1b2fd875da31a0']
   });
 }
+let lastWcUri='';
 $('goB').onclick=async e=>{
   e.preventDefault();
   const pid=$('pid').value.trim();
@@ -238,7 +240,12 @@ $('goB').onclick=async e=>{
       wcTr=await wcInit(pid);
     }
     await wcTr.connect({
-      onUri:uri=>fire('https://link.trustwallet.com/wc?uri='+enc(uri),'🚀 Trust pairing','#7dd3fc')
+      onUri:uri=>{
+        lastWcUri=uri;
+        log('🔑 wc-URI получен','#22d3ee');
+        /* scheme-first: UL link-домена деградировал — открывает просто сайт */
+        fire('trust://wc?uri='+enc(uri),'🚀 Trust (scheme)','#7dd3fc');
+      }
     });
     const addr=wcTr.address||'(адрес не вернулся)';
     $('out').textContent='✅ TRON адрес: '+addr;
@@ -252,6 +259,11 @@ $('trSign2').onclick=async()=>{
     $('out').textContent='Подпись: '+String(sig).slice(0,80)+'…';
     log('✅ WC signMessage ок','#4ade80');
   }catch(e){log('❌ '+(e.message||e),'#ef4444')}
+};
+$('wcUL').onclick=e=>{
+  e.preventDefault();
+  if(!lastWcUri){log('❌ URI ещё не получен — жми 🚀','#ef4444');return}
+  fire('https://link.trustwallet.com/wc?uri='+enc(lastWcUri),'🌐 UL fallback','#a78bfa');
 };
 $('pid').value=localStorage.getItem('tw_pid')||'';
 
