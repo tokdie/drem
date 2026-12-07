@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Trust DeepLink Tester — тест диплинков и DApp внутри Trust Wallet</title>
+<title>Trust Connect Tester — официальный путь (WalletConnect / AppKit)</title>
 <style>
   :root{
     --bg:#0b0f14;--card:#121821;--card2:#0f141c;--line:#1e2937;
@@ -13,45 +13,38 @@
   body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;padding:16px}
   h1{font-size:20px;margin:0 0 4px}
   h2{font-size:15px;margin:18px 0 8px;color:var(--acc)}
+  h3{font-size:13.5px;margin:12px 0 4px}
   a{color:var(--acc)}
+  code{background:#0a1017;border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+  pre{background:#0a1017;border:1px solid var(--line);border-radius:9px;padding:10px;overflow:auto;font-size:11.5px;line-height:1.45}
   .sub{color:var(--dim);font-size:13px;margin-bottom:14px}
-  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
   .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
   .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-  button,.btn{
-    background:#1a2633;color:var(--txt);border:1px solid #27394d;border-radius:9px;
-    padding:10px 12px;font-size:14px;cursor:pointer;text-decoration:none;display:inline-block;text-align:left
-  }
+  button,.btn{background:#1a2633;color:var(--txt);border:1px solid #27394d;border-radius:9px;padding:10px 12px;font-size:14px;cursor:pointer;text-decoration:none;display:inline-block;text-align:left}
   button:hover,.btn:hover{border-color:var(--acc)}
   button.acc{background:#0e3f39;border-color:#17796e}
-  .btn-scheme{background:#253044;border-color:#38507a}
-  input[type=text],select,textarea{
-    width:100%;background:#0a1017;border:1px solid var(--line);border-radius:8px;color:var(--txt);
-    padding:9px 10px;font-size:14px;font-family:inherit
-  }
-  textarea{min-height:74px;resize:vertical}
+  input[type=text],select{width:100%;background:#0a1017;border:1px solid var(--line);border-radius:8px;color:var(--txt);padding:9px 10px;font-size:14px;font-family:ui-monospace,Menlo,Consolas,monospace}
+  label.chk{display:inline-flex;gap:5px;align-items:center;font-size:13.5px}
   .badge{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;border:1px solid var(--line);background:var(--card2);margin-right:6px}
   .badge.ok{color:var(--ok);border-color:#205c34}
-  .badge.warn{color:var(--warn);border-color:#6b5117}
-  .badge.bad{color:var(--bad);border-color:#79271f}
   .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px}
-  #log{height:210px;overflow:auto;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px}
+  #log{height:190px;overflow:auto;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px}
   #log div{padding:2px 0;border-bottom:1px dashed #16202c}
-  .t-updated{color:var(--dim)}
   .hint{color:var(--dim);font-size:12.5px;margin-top:6px}
   .kv{display:flex;gap:6px;justify-content:space-between;padding:3px 0;border-bottom:1px dashed #16202c}
   .kv b{font-weight:600}
   .label{font-size:12px;color:var(--dim);margin:8px 0 4px}
-  .chip{font-size:11.5px;color:var(--dim)}
-  ul.tight{margin:6px 0;padding-left:18px}
-  li{margin:3px 0}
+  table.libs{width:100%;border-collapse:collapse;font-size:13px}
+  table.libs td,table.libs th{border-bottom:1px solid var(--line);padding:7px 6px;text-align:left;vertical-align:top}
+  table.libs th{color:var(--dim);font-weight:600}
 </style>
 </head>
 <body>
 
-<h1>🧪 Trust DeepLink Tester</h1>
-<div class="sub">Тест открытия произвольного сайта во встроенном DApp-браузере Trust Wallet и поведения провайдера внутри него.<br>
-<span class="chip">Файл-ленд для тестов. Открывайте его в Safari/Chrome на телефоне или напрямую в браузере Trust.</span></div>
+<h1>🧪 Trust Connect Tester v3</h1>
+<div class="sub">Мёртвые маршруты <code>/open_url</code> и <code>trust://open_url</code> удалены (тост «Deep link не поддерживается» на всех сборках iOS — проверено тобой на всех вариантах).<br>
+Здесь остались только официальные пути: <b>инжектнутый провайдер</b> (внутри кошелька / расширения) и <b>WalletConnect v2</b>.</div>
 
 <!-- ================= СТАТУС ОКРУЖЕНИЯ ================= -->
 <h2>1. Где мы сейчас</h2>
@@ -65,129 +58,99 @@
 </div>
 
 <!-- ================= DAPP ВНУТРИ TRUST ================= -->
-<h2>2. Проверка DApp-провайдера (когда страница открыта ВНУТРИ Trust)</h2>
+<h2>2. Инжектнутый EIP-1193 провайдер (страница открыта ВНУТРИ Trust / расширения)</h2>
 <div class="card">
   <div class="grid">
-    <div>
-      <button class="acc" id="btnConnect">🔗 Подключиться (eth_requestAccounts)</button>
-      <div class="hint">Работает только если страницу открыл DApp-браузер Trust (или расширение). В обычном Safari/Chrome провайдер не инжектится — это нормально.</div>
-    </div>
-    <div>
-      <button id="btnSign">✍️ Тест подписи (personal_sign)</button>
-      <div class="hint">personal_sign с сообщением "deep link test".</div>
-    </div>
+    <div><button class="acc" id="btnConnect">🔗 Подключиться (eth_requestAccounts)</button></div>
+    <div><button id="btnSign">✍️ Тест подписи (personal_sign)</button></div>
   </div>
   <div id="acctOut" class="mono" style="margin-top:10px"></div>
+  <div class="hint">В обычном Safari/Chrome провайдера нет — это норма. Там работает блок 3.</div>
 </div>
 
-<!-- ================= ДИПЛИНКИ ================= -->
-<h2>3. Лаборатория диплинков «открыть сайт в браузере Trust»</h2>
+<!-- ================= ОФИЦИАЛЬНЫЕ БИБЛИОТЕКИ ================= -->
+<h2>3. Официальные библиотеки для «Connect Wallet» (то, что используют Uniswap/OpenSea/PancakeSwap)</h2>
 <div class="card">
-  <div class="label">Целевой сайт (обязательно https)</div>
-  <input type="text" id="targetUrl" spellcheck="false">
+<table class="libs">
+<tr><th>Библиотека</th><th>Что даёт</th><th>Установка</th></tr>
+<tr>
+  <td><b><a href="https://docs.reown.com/appkit/overview">Reown AppKit</a></b><br><span class="hint">@reown/appkit 2.0.0 · 16.11.2026</span></td>
+  <td>Готовая модалка выбора кошелька (Trust в списке нативно), мультикейн EVM+Solana+Bitcoin, автодиплинки и возврат в браузер, SIWE, свитчи сетей. Бывший Web3Modal от самого WalletConnect.</td>
+  <td class="mono">npm i @reown/appkit<br>npm i @reown/appkit-adapter-ethers</td>
+</tr>
+<tr>
+  <td><b><a href="https://www.rainbowkit.com/">RainbowKit</a></b> + wagmi</td>
+  <td>React-модалка с готовым коннектором <code>trustWallet()</code> из <code>@rainbow-me/rainbowkit/wallets</code>; 70+ коннекторов, диплинки handled.</td>
+  <td class="mono">npm i @rainbow-me/rainbowkit wagmi viem</td>
+</tr>
+<tr>
+  <td><b><a href="https://www.npmjs.com/package/@walletconnect/ethereum-provider">@walletconnect/ethereum-provider</a></b></td>
+  <td>Провайдер без UI. Версия 2.23.x активна (релизы каждые пару недель, 1.7M dl/месяц). Модалка через <code>showQrModal:true</code>, диплинк Trust строится сам через <code>/wc?uri=</code>.</td>
+  <td class="mono">npm i @walletconnect/ethereum-provider</td>
+</tr>
+</table>
+<pre>// Reown AppKit — минимальный пример
+import { createAppKit } from '@reown/appkit'
+import { EthersAdapter } from '@reown/appkit-adapter-ethers'
+
+const appKit = createAppKit({
+  adapters: [new EthersAdapter()],
+  networks: ['eip155:1', 'eip155:56', 'eip155:137'],
+  projectId: 'ВАШ_ID_С dashboard.reown.com',
+  // Trust приоритетнее всех в главной view:
+  // featuredWalletIds: ['4622a2b2d6af1c9844944291e5e7351a6aa24cd7b23099efac1b2fd875da31a0'],
+  features: { analytics: true }
+})
+appKit.open()          // ← модалка сама предложит Trust Wallet
+                       //   и сама построит wc:/wc?uri= диплинк</pre>
+<p class="hint">Project ID бесплатный: <a href="https://dashboard.reown.com">dashboard.reown.com</a>. Эти SDK сами решают ВСЕ проблемы диплинков (жест, WebView, возврат в браузер) — это причина, почему у топовых dApps «просто работает».</p>
+</div>
+
+<!-- ================= ЖИВОЙ ТЕСТ БЕЗ СБОРЩИКА ================= -->
+<h2>4. Живой тест WalletConnect прямо здесь (без npm)</h2>
+<div class="card">
+  <div class="label">Project ID (сохраняется локально в этом браузере)</div>
+  <input type="text" id="projectId" placeholder="например: 3fd28044ee34d971fe21e0c5296adaf1">
+
+  <div class="row" style="margin-top:8px">
+    <label class="chk"><input type="checkbox" id="ch1" checked value="eip155:1"> Ethereum 1</label>
+    <label class="chk"><input type="checkbox" id="ch56" checked value="eip155:56"> BNB 56</label>
+    <label class="chk"><input type="checkbox" id="ch137" value="eip155:137"> Polygon 137</label>
+  </div>
 
   <div class="row" style="margin-top:10px">
-    <div style="flex:1;min-width:180px">
-      <div class="label">coin_id (SLIP-44 сеть DApp-браузера)</div>
-      <select id="coinId">
-        <option value="60">60 — Ethereum/EVM</option>
-        <option value="714">714 — BNB Smart Chain</option>
-        <option value="501">501 — Solana</option>
-        <option value="195">195 — TRON</option>
-      </select>
-    </div>
+    <button class="acc" id="wcInit">🚀 Инициализировать + Connect</button>
+    <button id="wcQrBtn" disabled>📷 QR для другого телефона</button>
+    <img id="qrImg" alt="" style="max-width:160px;border-radius:10px;background:#fff;padding:6px;display:none">
   </div>
 
-  <ul class="tight hint">
-    <li><b>Вариант 1 — Universal Link.</b> Официальный маршрут <code>https://link.trustwallet.com/open_url?...</code>. Нажимается <b>одним прямым тапом пользователя</b>: если у домена корректно резолвится apple-app-site-association — откроется приложение. Если нет — откроется веб-страница/редирект магазина (это и есть текущая поломка).</li>
-    <li><b>Вариант 2 — схема <code>trust://</code>.</b> Работает минуя проверку домена, но только при прямом тапе и не из сторонних WebView (Telegram/X и т.п.).</li>
-    <li><b>Вариант 3 — авто.</b> Сначала универсальный линк; если через 3.5с не ушли в фон — подсвечиваем схему-кнопку как запасной тап.</li>
-    <li>Все переходы выполняются <b>синхронно</b> в обработчике клика (никаких <code>await</code>/<code>setTimeout</code> до перехода) — иначе iOS теряет контекст жеста.</li>
-  </ul>
-
-  <div class="grid" style="margin-top:10px">
-    <button class="acc"  id="dlU">① https://link.trustwallet.com/open_url…</button>
-    <button class="btn btn-scheme" id="dlS">② trust://open_url…</button>
-    <button id="dlA">③ Авто: universal → подсказка схемы</button>
-    <button id="dlSelf">④ Открыть ЭТУ страницу через open_url</button>
-    <button id="dlU2" style="border-color:#17796e">⑤ Эксперимент: /open_url?url= БЕЗ coin_id</button>
+  <div id="wcLinks" class="grid" style="display:none;margin-top:10px">
+    <a class="btn acc" id="wcL" href="#" rel="noopener" onclick="return false">⑦ Открыть паринг по https:/wc…</a>
+    <a class="btn btn-scheme" id="wcS" href="#" rel="noopener" onclick="return false">⑧ Открыть паринг по trust:/wc…</a>
   </div>
-
-  <div class="label" style="margin-top:12px">Итоговый URL последней попытки</div>
-  <div id="lastUrl" class="mono chip"></div>
-
-  <div class="hint" id="autoBox" style="display:none;margin-top:8px">
-    ⚠️ Не ушли в фон за 3.5с — вероятно Universal Link не перехватился приложением.
-    Нажмите вручную запасной вариант <b>② trust://</b>.
-  </div>
-</div>
-
-<!-- ================= WALLETCONNECT ================= -->
-<h2>4. Конструктор WalletConnect-pairing диплинков</h2>
-<div class="card">
-  <div class="label">Вставьте готовый <code>wc:</code>-URI (v2, из @walletconnect/ethereum-provider или AppKit)</div>
-  <textarea id="wcUri" placeholder="wc:a1b2c3…@2?relay-protocol=wc-2&symKey=…"></textarea>
-  <div class="row" style="margin-top:8px">
-    <button id="wcBuild">Сгенерировать ссылки</button>
-    <span class="hint">Маршрут: <code>https://link.trustwallet.com/wc?uri=&lt;URL-encoded&gt;</code> + схема <code>trust://wc?uri=…</code>. Это рекомендуемый сегодня способ «Connect Wallet → выбрать Trust», вместо open_url.</span>
-  </div>
-  <div id="wcOut" class="grid" style="margin-top:10px;display:none">
-    <a class="btn acc" id="wcL" href="#" rel="noopener">⑦ Открыть Trust по https:/wc</a>
-    <a class="btn btn-scheme" id="wcS" href="#">⑧ Открыть Trust по trust:/wc</a>
-  </div>
-  <div class="row" style="margin-top:8px">
-    <button id="wcQr">📷 Показать QR (https-вариант)</button>
-    <img id="qrImg" alt="" style="max-width:170px;border-radius:10px;background:#fff;padding:6px;display:none">
-  </div>
+  <p class="hint" id="wcState">Статус: не подключено.</p>
+  <div id="wcOut" class="mono"></div>
 </div>
 
 <!-- ================= ЖУРНАЛ ================= -->
 <h2>Журнал событий</h2>
 <div id="log" class="mono"></div>
-<div class="hint">Успех = строка «ушли в фон». Если страница осталась видимой — диплинк не был перехвачен системой (домен/жест/WebView).</div>
+<div class="hint">Успех WalletConnect = строка «сессия одобрена», а не уход в фон.</div>
 
 <script>
 /* ---------------- helpers ---------------- */
 const $=id=>document.getElementById(id);
 const ts=()=>new Date().toLocaleTimeString('ru-RU',{hour12:false});
-function log(msg,cls){const d=document.createElement('div');d.textContent=`[${ts()}] ${msg}`;if(cls)d.style.color=cls;$('log').prepend(d);}
+function log(msg,color){const d=document.createElement('div');d.textContent=`[${ts()}] ${msg}`;if(color)d.style.color=color;$('log').prepend(d);}
 const enc=s=>encodeURIComponent(s);
 
-function buildUniversal(){return `https://link.trustwallet.com/open_url?coin_id=${$('coinId').value}&url=${enc($('targetUrl').value.trim())}`;}
-function buildScheme(){return `trust://open_url?coin_id=${$('coinId').value}&url=${enc($('targetUrl').value.trim())}`;}
-
-/* Переход синхронно внутри жеста пользователя */
-let lastAttempt=null;
+/* переход синхронно внутри жеста (нужен для cross-app навигации) */
 function fireDeepLink(href,label,color){
-  $('lastUrl').textContent=href;
-  lastAttempt={href,t:Date.now(),left:false};
   log(`▶ ${label} → ${href}`,color||'#7dd3fc');
   const a=document.createElement('a');
   a.href=href;a.rel='noopener';a.style.display='none';
   document.body.appendChild(a);a.click();
   setTimeout(()=>a.remove(),800);
-}
-
-/* Фиксируем факт ухода страницы в фон = система передала управление */
-document.addEventListener('visibilitychange',()=>{
-  if(document.hidden&&lastAttempt){
-    lastAttempt.left=true;
-    log('✅ Ушли в фон — переход сработал','#4ade80');
-    clearTimeout(lastAttempt.timer);
-  }
-});
-
-/* Возврат: если не уходили — диплинк не перехвачен */
-window.addEventListener('focus',()=>{
-  if(!lastAttempt||lastAttempt.left)return;
-  if(Date.now()-lastAttempt.t<400)return;
-  if(lastAttempt.timer)clearTimeout(lastAttempt.timer);
-  log('⚠️ Вернулись без ухода в фон: диплинк НЕ перехвачен (нет приложения / сломана привязка домена / сторонний WebView)','#fbbf24');
-  showSchemeHint(true);
-});
-function showSchemeHint(show){
-  $('autoBox').style.display=show?'block':'none';
-  if(show){$('dlS').animate([{outline:'0 solid transparent'},{outline:'2px solid var(--warn)'},{outline:'0'}],{duration:1200,iterations:3});}
 }
 
 /* ---------------- env ---------------- */
@@ -198,138 +161,123 @@ function getTrustProvider(){
   return arr.find(p=>p&&(p.isTrust||p.isTrustWallet))||null;
 }
 function providerNames(){
-  const out=[];const e=window.ethereum;
-  if(!e)return '(инжектор ещё не появился)';
+  const e=window.ethereum;if(!e)return '(инжектор ещё не появился)';
   const list=Array.isArray(e.providers)&&e.providers.length?e.providers:[e];
-  for(const p of list){
-    const tags=[p.isMetaMask&&'MetaMask',p.isTrust&&'Trust',p.isTrustWallet&&'TrustWallet',
-      p.isCoinbaseWallet&&'CB',p.isOkxWallet&&'OKX'].filter(Boolean);
-    out.push(tags.join('+')||'(без флагов)');
-  }
-  return out.join(' | ');
+  return list.map(p=>{
+    const t=[p.isMetaMask&&'MetaMask',p.isTrust&&'Trust',p.isTrustWallet&&'TrustWallet',p.isCoinbaseWallet&&'CB'].filter(Boolean);
+    return t.join('+')||'(без флагов)';
+  }).join(' | ');
 }
 const ua=navigator.userAgent;
-const isIOS=/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
-const isAndroid=/Android/i.test(ua);
-const isMobile=isIOS||isAndroid;
-
-function renderEnv(trustP){
-  const inTrust=!!trustP||!!(window.trustwallet&&window.trustwallet.ethereum);
-  $('bEnv').textContent=inTrust?'● ВНУТРИ встроенного браузера Trust ✅':'○ Обычный браузер (не Trust)';
-  $('bEnv').className='badge '+(inTrust?'ok':'');
-  $('bProv').textContent='Провайдеры: '+providerNames();
-  $('bPlat').textContent=isIOS?'📱 iOS':isAndroid?'🤖 Android':'🖥 Desktop';
-  const rows=[
-    ['UA',ua],['Мобильный',isMobile?'да':'нет'],
-    ['window.ethereum',!!window.ethereum],
-    ['window.trustwallet?.ethereum',!!(window.trustwallet&&window.trustwallet.ethereum)],
-    ['location',location.href.split('#')[0]]
-  ];
-  $('envDetail').innerHTML=rows.map(([k,v])=>`<div class="kv"><span>${k}</span><b class="mono">${String(v).slice(0,140)}</b></div>`).join('');
-}
+$('bPlat').textContent=/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)?'📱 iOS':/Android/i.test(ua)?'🤖 Android':'🖥 Desktop';
 
 let seenProvider=false;
-function checkProviders(){
-  const tp=getTrustProvider()||(window.trustwallet&&window.trustwallet.ethereum);
-  if(tp&&!seenProvider){seenProvider=true;renderEnv(getTrustProvider());log('🟢 Провайдер Trust обнаружен — вы в его DApp-браузере','#4ade80');}
-  else if(!seenProvider)renderEnv(null);
+function renderEnv(){
+  const tp=getTrustProvider();
+  const inTrust=!!tp||!!(window.trustwallet&&window.trustwallet.ethereum);
+  $('bEnv').textContent=inTrust?'● ВНУТРИ браузера Trust ✅':'○ Обычный браузер';
+  $('bEnv').className='badge '+(inTrust?'ok':'');
+  $('bProv').textContent='Провайдеры: '+providerNames();
+  $('envDetail').innerHTML=[
+    ['UA',ua],['window.ethereum',!!window.ethereum],
+    ['window.trustwallet?.ethereum',!!(window.trustwallet&&window.trustwallet.ethereum)],
+    ['location',location.href.split('#')[0]]
+  ].map(([k,v])=>`<div class="kv"><span>${k}</span><b class="mono">${String(v).slice(0,140)}</b></div>`).join('');
 }
-window.addEventListener('ethereum#initialized',checkProviders,{once:true});
-checkProviders();
-(function poll(){ // провайдер может инжектиться асинхронно — опрашиваем до 4с
-  let n=0;const iv=setInterval(()=>{checkProviders();if(++n>=28||seenProvider)clearInterval(iv);},150);
-})();
+window.addEventListener('ethereum#initialized',()=>{renderEnv();log('🟢 Провайдер обнаружен','#4ade80');},{once:true});
+renderEnv();
+(function poll(){let n=0;const iv=setInterval(()=>{if(seenProvider||++n>=28){clearInterval(iv);return;}const tp=getTrustProvider();if(tp){seenProvider=true;log('🟢 Провайдер Trust появился (polling)','#4ade80');}renderEnv();},150)})();
 
 /* ---------------- dapp actions ---------------- */
+async function anyProv(){return getTrustProvider()||(window.trustwallet&&window.trustwallet.ethereum)||null;}
 $('btnConnect').onclick=async()=>{
+  const p=await anyProv();
+  if(!p){log('❌ Провайдера нет — открой страницу в браузере Trust','#ef4444');return;}
   try{
-    const p=getTrustProvider()||(window.trustwallet&&window.trustwallet.ethereum);
-    if(!p){log('❌ Провайдера нет — откройте эту страницу в DApp-браузере Trust','#ef4444');return;}
     const accs=await p.request({method:'eth_requestAccounts'});
     const cid=await p.request({method:'eth_chainId'});
     $('acctOut').textContent=`Адрес: ${accs.join(', ')}\nchainId: ${cid}`;
-    log(`✅ Подключено: ${accs[0]} @ chainId ${cid}`,'#4ade80');
+    log(`✅ Подключено: ${accs[0]} @ ${cid}`,'#4ade80');
   }catch(e){log('❌ '+e.message,'#ef4444');}
 };
 $('btnSign').onclick=async()=>{
+  const p=await anyProv();
+  if(!p){log('❌ Провайдера нет','#ef4444');return;}
   try{
-    const p=getTrustProvider()||(window.trustwallet&&window.trustwallet.ethereum);
-    if(!p){log('❌ Провайдера нет','#ef4444');return;}
-    const addr=(await p.request({method:'eth_accounts'}))[0]||(await p.request({method:'eth_requestAccounts'}))[0];
+    let addr=(await p.request({method:'eth_accounts'}))[0];
+    if(!addr)addr=(await p.request({method:'eth_requestAccounts'}))[0];
     const sig=await p.request({method:'personal_sign',params:['0x64656570206c696e6b2074657374',addr]});
     $('acctOut').textContent=`Подпись: ${sig.slice(0,42)}…`;
     log('✅ personal_sign ок','#4ade80');
   }catch(e){log('❌ '+e.message,'#ef4444');}
 };
 
-/* ---------------- deeplink lab ---------------- */
-$('targetUrl').value='https://tokdie.github.io/drem/';
+/* ---------------- живой WalletConnect ---------------- */
+let provider=null,lastWcUri='';
+$('projectId').value=localStorage.getItem('tw_test_pid')||'';
+const chainsSel=()=>['ch1','ch56','ch137'].map($).filter(c=>c.checked).map(c=>c.value);
+function setWcLinks(uri){
+  lastWcUri=uri;
+  $('wcL').href=`https://link.trustwallet.com/wc?uri=${enc(uri)}`;
+  $('wcS').href=`trust://wc?uri=${enc(uri)}`;
+  $('wcL').setAttribute('onclick','');
+  $('wcS').setAttribute('onclick','');
+  $('wcL').textContent='⑦ Открыть Trust по https:/wc (тап)';
+  $('wcS').textContent='⑧ Открыть Trust по trust:/wc (запасной тап)';
+  $('wcLinks').style.display='grid';
+}
+$('wcL').addEventListener('click',e=>{if(lastWcUri){e.preventDefault();fireDeepLink($('wcL').href,'⑦ WC https');}});
+$('wcS').addEventListener('click',e=>{if(lastWcUri){e.preventDefault();fireDeepLink($('wcS').href,'⑧ WC scheme');}});
 
-$('dlU').onclick=e=>{e.preventDefault();fireDeepLink(buildUniversal(),'① Universal Link');};
-$('dlU2').onclick=e=>{
-  e.preventDefault();
-  const href=`https://link.trustwallet.com/open_url?url=${enc($('targetUrl').value.trim())}`;
-  fireDeepLink(href,'⑤ /open_url?url= без coin_id','#a78bfa');
-  log('ℹ️ Часть сборок принимает маршрут только с параметром url (как в примере на StackOverflow)','#a78bfa');
+$('wcInit').onclick=async()=>{
+  const pid=$('projectId').value.trim();
+  if(!pid){log('❌ Вставь Project ID с dashboard.reown.com','#ef4444');return;}
+  localStorage.setItem('tw_test_pid',pid);
+  const chains=chainsSel().map(c=>parseInt(c.replace('eip155:',''),10));
+  if(!chains.length){log('❌ Выбери хотя бы одну сеть','#ef4444');return;}
+  try{
+    $('wcState').textContent='Статус: импорт SDK…';
+    const {EthereumProvider}=await import('https://esm.sh/@walletconnect/ethereum-provider@2.23.10');
+    $('wcState').textContent='Статус: инициализация…';
+    provider=await EthereumProvider.init({
+      projectId:pid,
+      chains,showQrModal:false,metadata:{
+        name:'TW DeepLink Tester',description:'тест',url:location.origin,
+        icons:['https://tokdie.github.io/drem/favicon.ico']
+      }
+    });
+    provider.on('display_uri',uri=>{setWcLinks(uri);$('qrImg').src=`https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${enc('https://link.trustwallet.com/wc?uri='+enc(uri))}`;$('qrImg').style.display='block';$('wcQrBtn').disabled=false;log('🔑 wc-URI готов, жду одобрение в кошельке…','#7dd3fc');});
+    provider.on('accountsChanged',a=>log(`👥 accountsChanged: ${a?.join(', ')}`));
+    provider.on('chainChanged',c=>log(`🔗 chainChanged: ${c}`));
+    log('⚙️ Провайдер создан, отправляю proposal…');
+    await provider.connect();
+    $('wcState').textContent='Статус: ✅ сессия одобрена';
+    $('wcOut').innerHTML=`<div class="kv"><span>Адреса</span><b>${provider.accounts.join(', ')}</b></div>
+      <div class="kv"><span>chainId</span><b>${provider.chainId}</b></div>`;
+    log(`✅ WalletConnect: ${provider.accounts[0]} @ eip155:${provider.chainId}`,'#4ade80');
+  }catch(e){
+    $('wcState').textContent='Статус: ошибка/отменено.';
+    log('❌ '+(e.message||e),'#ef4444');
+  }
 };
-$('dlS').onclick=e=>{
-  e.preventDefault();
-  if(!isMobile){log('ℹ️ Схема trust:// на десктопе обычно не открывает приложение — тестируйте на телефоне','#fbbf24');}
-  fireDeepLink(buildScheme(),'② Схема trust://');
+$('wcQrBtn').onclick=()=>{
+  if(!lastWcUri)return;
+  $('qrImg').src=`https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${enc('https://link.trustwallet.com/wc?uri='+enc(lastWcUri))}`;
+  $('qrImg').style.display='block';log('📷 QR обновлён');
 };
-$('dlA').onclick=e=>{
-  e.preventDefault();
-  showSchemeHint(false);
-  fireDeepLink(buildUniversal(),'③ Авто → Universal Link');
-  lastAttempt.timer=setTimeout(()=>{if(!lastAttempt.left)showSchemeHint(true);},3500);
-};
-$('dlSelf').onclick=e=>{
-  e.preventDefault();
-  const self=location.origin+location.pathname;
-  $('targetUrl').value=self;
-  fireDeepLink(buildUniversal(),'④ Self-loop (эта страница)');
-};
-
-/* ---------------- WC builder ---------------- */
-$('wcBuild').onclick=()=>{
-  const u=$('wcUri').value.trim();
-  if(!/^wc:.+@2\?/i.test(u)){log('❌ Нужен wc:-URI v2 формата wc:<key>@2?relay-protocol=…','#ef4444');return;}
-  const eu=enc(u);
-  $('wcL').href=`https://link.trustwallet.com/wc?uri=${eu}`;
-  $('wcS').href=`trust://wc?uri=${eu}`;
-  $('wcOut').style.display='grid';
-  log('⚙️ Ссылки WC готовы (это уже «живые» <a> — кликаются как жест)',' ');
-};
-
-/* ---------------- QR ---------------- */
-$('wcQr').onclick=()=>{
-  const src=$('wcL').href||buildUniversal();
-  $('qrImg').src=`https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${enc(src)}`;
-  $('qrImg').style.display='block';
-  log('📷 QR обновлён');
-};
-// стартовый QR для universal-variant цели по умолчанию
-$('qrImg').src=`https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${enc(buildUniversal())}`;
-
-/* ---------------- фиксация результатов ---------------- */
-$('wcL').addEventListener('click',()=>fireDeepLink($('wcL').href,'⑦ WC https'));
-$('wcS').addEventListener('click',e=>{
-  e.preventDefault();
-  fireDeepLink($('wcS').href,'⑧ WC scheme');
-});
-log('Страница загружена. Проверьте блок «Где мы сейчас».','#94a3b8');
+log('v3: open_url/trust-схемы удалены по твоим тестам. Проверь блоки 2 (внутри Trust) и 4 (WC вне Trust).','#94a3b8');
 </script>
 
 <hr style="border-color:var(--line)">
 <div class="card" style="margin-top:8px">
-  <h2 style="margin-top:0">«Deep link не поддерживается» при каждом открытии (iOS, 2026)</h2>
+  <h2 style="margin-top:0">Итог: что удалено и почему</h2>
   <ul class="tight">
-    <li>Тост всплывает <b>внутри приложения</b> → диплинк доходит, но роутер текущей сборки iOS не принимает маршрут <code>/open_url</code>. Официальная поддержка (июль 2026) описывает вход в dApps через вкладку <b>Discover</b>, а подключение из внешних браузеров — через <b>WalletConnect</b>.</li>
-    <li>Весной–летом 2026 через домен link.trustwallet.com массово гоняли фишинг-дрейнеры (QR + Netlify-редиректы) — Trust ужесточил автооткрытие сторонних сайтов.</li>
-    <li>Пробуй по очереди: ① с coin_id → ⑤ без coin_id → ② схему. Если все дают тост — используй ручной путь или WalletConnect.</li>
-    <li><b>Ручной путь:</b> Trust → вкладка <b>Discover</b> → вставь URL в поиск вкладки браузера внутри кошелька.</li>
-    <li><b>Рабочий программный путь:</b> Connect Wallet через WalletConnect v2 (маршрут <code>/wc?uri=</code>) — его используют Reown/RainbowKit и современные адаптеры.</li>
-    <li>Вернуть маршрут официально можно репортом в <a href="https://developer.trustwallet.com/developer/get-support">Trust Developer Support</a> и листингом dApp в <a href="https://github.com/trustwallet/dapp-list">trustwallet/dapp-list</a>.</li>
+    <li>❌ <code>https://link.trustwallet.com/open_url?coin_id=60&url=…</code> — тост «Deep link не поддерживается» в текущих iOS-сборках;</li>
+    <li>❌ <code>…/open_url?url=…</code> без coin_id — тот же тост;</li>
+    <li>❌ <code>trust://open_url?coin_id=…&url=…</code> — тот же тост.</li>
+    <li>Маршрут до сих пор числится в зеркалах dev-docs, но поддержка описывает рабочими только <b>Discover</b>-вкладку и <b>WalletConnect</b> (<a href="https://support.trustwallet.com/en/articles/717117-how-to-utilize-decentralized-applications-dapps-with-trust-wallet">статья июля 2026</a>). Весной–летом 2026 домен диплинков массово использовали фишинг-дрейнеры (<a href="https://www.cyfirma.com/research/silent-crypto-wallet-takeover-unlimited-usdt-approval-exploitation-via-trust-wallet-qr-code-phishing/">CYFIRMA</a>, <a href="https://safeguard.sh/resources/blog/trust-wallet-qr-code-usdt-drainer-may-2026">Safeguard</a>) — автооткрытие сторонних сайтов ужесточили.</li>
+    <li>✅ Осталось рабочим: инжектнутый EIP-1193 (внутри приложения/расширения), <code>/wc?uri=</code>-паринг (весь современный стек), ручной вход через Discover.</li>
+    <li>Чтобы сайт появлялся в Discover — листинг в <a href="https://github.com/trustwallet/dapp-list">trustwallet/dapp-list</a>; вопросы по диплинкам — <a href="https://developer.trustwallet.com/developer/get-support">Trust Developer Support</a>.</li>
   </ul>
 </div>
 
