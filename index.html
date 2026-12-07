@@ -29,6 +29,7 @@
 <div class="row" id="badges">
  <span id="b6963" class="badge">EIP-6963: скан…</span>
  <span id="bUmd" class="badge">ТРОН адаптеры: …</span>
+ <span class="btn sm" style="width:auto;margin-top:0" id="probeB">🔍 пробник</span>
 </div>
 
 <h2>① TRON внутри кошелька — TrustAdapter (@tronweb3, авто-загрузка CDN)</h2>
@@ -88,46 +89,74 @@ function loadScript(src){return new Promise((ok,nope)=>{
   }catch(e){$('b6963').textContent='EIP-6963: недоступен'}
 })();
 
-/* ---------- Умная загрузка UMD-бандла адаптеров ---------- */
-const ADP_URLS=[
- 'https://cdn.jsdelivr.net/npm/@tronweb3/tronwallet-adapters@1.3.4/lib/umd/index.js',
- 'https://cdn.jsdelivr.net/npm/@tronweb3/tronwallet-adapters@1.3.4/dist/umd/index.js',
- 'https://unpkg.com/@tronweb3/tronwallet-adapters@1.3.4/lib/umd/index.js',
- 'https://cdn.jsdelivr.net/npm/@tronweb3/tronwallet-adapters/lib/umd/index.js'
+/* ---------- Умная загрузка UMD-адаптеров: пер-пакеты + мердж ---------- */
+const CHAIN=[
+ 'https://cdn.jsdelivr.net/npm/@tronweb3/tronwallet-abstract-adapter@1.3.0/lib/umd/index.js',
+ 'https://cdn.jsdelivr.net/npm/@tronweb3/tronwallet-adapter-tronlink@1.3.0/lib/umd/index.js',
+ 'https://cdn.jsdelivr.net/npm/@tronweb3/tronwallet-adapter-trust@1.3.0/lib/umd/index.js',
+ 'https://cdn.jsdelivr.net/npm/@tronweb3/tronwallet-adapter-walletconnect@3.1.0/lib/umd/index.js',
+ 'https://cdn.jsdelivr.net/npm/@tronweb3/tronwallet-adapters@1.3.4/lib/umd/index.js'
 ];
+const MERGED={};
 let NS=null;
-function findNS(){
-  let n=window['@tronweb3/tronwallet-adapters']||window.TronWalletAdapters||window.tronwalletAdapters;
-  if(n&&(n.TrustAdapter||n['TronWalletAdapterTrust']))return n;
-  // скан всех новых глобалов по содержимому
-  for(const k of Object.keys(window)){
-    const v=window[k];
-    if(v&&typeof v==='object'&&v.TrustAdapter)return v;
-  }
-  return null;
+function nsCandidates(){
+  // прямые ключи по имени пакета
+  const out=[];
+  for(const k of Object.keys(window))
+    if(/tronwallet/i.test(k)&&window[k]&&typeof window[k]==='object')
+      out.push([k,window[k]]);
+  return out;
+}
+function collectNS(tag){
+  const found=nsCandidates();
+  let added=0;
+  for(const [k,v] of found)
+    for(const ck of Object.keys(v))
+      if((typeof v[ck]==='function'||(/network/i.test(ck)&&v[ck]&&typeof v[ck]==='object'))&&!MERGED[ck]){MERGED[ck]=v[ck];added++}
+  if(added)log(`📦 ${tag}: +${added} класс(ов)`,'#7dd3fc');
+  return added;
 }
 async function ensureNS(){
   if(NS)return NS;
-  NS=findNS();
-  if(NS)return log('ℹ️ адаптеры уже были на странице'),NS;
-  for(const u of ADP_URLS){
-    try{
-      await loadScript(u);
-      NS=findNS();
-      if(NS){
-        log('✅ адаптеры загружены: '+u.replace('https://cdn.jsdelivr.net/npm/',''),'#22c55e');
-        log('   ключ окна: '+Object.keys(window).find(k=>window[k]===NS)+' · классы: '
-            +Object.keys(NS).filter(k=>/adapter/i.test(k)).slice(0,6).join(', '));
-        $('bUmd').textContent='ТРОН адаптеры ✅';$('bUmd').className='badge ok';
-        return NS;
-      }
-      log('⚠️ скрипт загрузился, но глобал не найден ('+u.split('/npm/')[1]+')','#fbbf24');
-    }catch(e){log('⚠️ '+u.replace('https://cdn.jsdelivr.net/npm/','')+' — ошибка','#fbbf24')}
+  for(const u of CHAIN){
+    try{await loadScript(u);collectNS(u.split('/npm/')[1])}
+    catch(e){log('⚠️ пропускаю '+u.split('/npm/')[1]+' — '+e.message,'#fbbf24')}
   }
-  $('bUmd').textContent='ТРОН адаптеры ❌ CDN';
-  log('❌ ни один из '+ADP_URLS.length+' URL не дал рабочий бандл','#ef4444');
+  if(MERGED.TrustAdapter||MERGED.WalletConnectWalletAdapter||Object.keys(MERGED).some(k=>/Trust|WalletConnect/i.test(k))){
+    NS=MERGED;
+    log('✅ собрано классов: '+Object.keys(NS).filter(k=>/(Adapter|Network)/i.test(k)).length,' #22c55e');
+    $('bUmd').textContent='ТРОН адаптеры ✅ ('+Object.keys(NS).filter(k=>/Adapter/i.test(k)).length+')';
+    $('bUmd').className='badge ok';
+    return NS;
+  }
+  $('bUmd').textContent='ТРОН адаптеры ❌';
   return null;
 }
+
+/* 🔍 пробник: разница глобалов после загрузки + ключи объектов */
+let preKeys=new Set(Object.keys(window));
+$('probeB').onclick=async()=>{
+  preKeys=new Set(Object.keys(window));
+  Object.keys(MERGED).forEach(k=>delete MERGED[k]);
+  log('🔍 загружаю chain для пробника…','#c4b5fd');
+  const fresh=[];
+  for(const u of CHAIN){
+    const before=new Set(Object.keys(window).concat(Object.keys(nsCandidates().map(x=>x[1]))));
+    try{
+      await loadScript(u);
+      await new Promise(r=>setTimeout(r,300));
+      for(const k of Object.keys(window)){
+        if(!preKeys.has(k)){const v=window[k];
+          fresh.push(`${k} (${typeof v}${v&&typeof v==='object'?' · keys='+Object.keys(v).slice(0,8).join('|'):''})`);
+          preKeys.add(k);
+        }
+      }
+      collectNS(u.split('/npm/')[1]);
+    }catch(e){log('🔍 '+u.split('/npm/')[1]+' → ошибка '+e.message,'#ef4444')}
+  }
+  log(fresh.length?('новые глобалы:\n'+fresh.join('\n')):'🔍 новых глобалов нет — скрипты не экспортируют ничего в window','#22d3ee');
+};
+
 
 /* ---------- ① TrustAdapter ---------- */
 let trust=null;
