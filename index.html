@@ -110,6 +110,7 @@
     <button class="btn btn-scheme" id="dlS">② trust://open_url…</button>
     <button id="dlA">③ Авто: universal → подсказка схемы</button>
     <button id="dlSelf">④ Открыть ЭТУ страницу через open_url</button>
+    <button id="dlU2" style="border-color:#17796e">⑤ Эксперимент: /open_url?url= БЕЗ coin_id</button>
   </div>
 
   <div class="label" style="margin-top:12px">Итоговый URL последней попытки</div>
@@ -131,8 +132,8 @@
     <span class="hint">Маршрут: <code>https://link.trustwallet.com/wc?uri=&lt;URL-encoded&gt;</code> + схема <code>trust://wc?uri=…</code>. Это рекомендуемый сегодня способ «Connect Wallet → выбрать Trust», вместо open_url.</span>
   </div>
   <div id="wcOut" class="grid" style="margin-top:10px;display:none">
-    <a class="btn acc" id="wcL" href="#" rel="noopener">⑤ Открыть Trust по https:/wc</a>
-    <a class="btn btn-scheme" id="wcS" href="#">⑥ Открыть Trust по trust:/wc</a>
+    <a class="btn acc" id="wcL" href="#" rel="noopener">⑦ Открыть Trust по https:/wc</a>
+    <a class="btn btn-scheme" id="wcS" href="#">⑧ Открыть Trust по trust:/wc</a>
   </div>
   <div class="row" style="margin-top:8px">
     <button id="wcQr">📷 Показать QR (https-вариант)</button>
@@ -265,6 +266,12 @@ $('btnSign').onclick=async()=>{
 $('targetUrl').value='https://tokdie.github.io/drem/';
 
 $('dlU').onclick=e=>{e.preventDefault();fireDeepLink(buildUniversal(),'① Universal Link');};
+$('dlU2').onclick=e=>{
+  e.preventDefault();
+  const href=`https://link.trustwallet.com/open_url?url=${enc($('targetUrl').value.trim())}`;
+  fireDeepLink(href,'⑤ /open_url?url= без coin_id','#a78bfa');
+  log('ℹ️ Часть сборок принимает маршрут только с параметром url (как в примере на StackOverflow)','#a78bfa');
+};
 $('dlS').onclick=e=>{
   e.preventDefault();
   if(!isMobile){log('ℹ️ Схема trust:// на десктопе обычно не открывает приложение — тестируйте на телефоне','#fbbf24');}
@@ -305,23 +312,24 @@ $('wcQr').onclick=()=>{
 $('qrImg').src=`https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${enc(buildUniversal())}`;
 
 /* ---------------- фиксация результатов ---------------- */
-$('wcL').addEventListener('click',()=>fireDeepLink($('wcL').href,'⑤ WC https'));
+$('wcL').addEventListener('click',()=>fireDeepLink($('wcL').href,'⑦ WC https'));
 $('wcS').addEventListener('click',e=>{
   e.preventDefault();
-  fireDeepLink($('wcS').href,'⑥ WC scheme');
+  fireDeepLink($('wcS').href,'⑧ WC scheme');
 });
 log('Страница загружена. Проверьте блок «Где мы сейчас».','#94a3b8');
 </script>
 
 <hr style="border-color:var(--line)">
 <div class="card" style="margin-top:8px">
-  <h2 style="margin-top:0">Почему старый метод стал капризным — краткая справка</h2>
+  <h2 style="margin-top:0">«Deep link не поддерживается» при каждом открытии (iOS, 2026)</h2>
   <ul class="tight">
-    <li>Маршрут <code>/open_url</code> официально жив (<a href="https://developer.trustwallet.com/developer/listing-guide/mobile-optimize">docs</a>), но хост <code>link.trustwallet.com</code> теперь отдаёт витрину маркетинга с i18n-редиректами, а ассоциационные файлы (apple-app-site-association / assetlinks.json) раздаются с основного домена <a href="https://trustwallet.com/.well-known/apple-app-site-association">trustwallet.com</a>. Привязка конкретного поддомена может отсутствовать → Universal Link тапается «в пустоту».</li>
-    <li>iOS требует <b>прямой пользовательский жест</b>; любые await/timers до <code>location.href</code> роняют переход.</li>
-    <li>Из встроенных WebView (Telegram, X, Gmail) Universal Links и <code>trust://</code> гасятся — давайте пользователю QR/копию ссылки.</li>
-    <li>«Deep Link is not supported» исторически означает: приложение получило диплинк, но встроенный DApp-браузер недоступен/выключен (политика App Store на части версий iOS) либо прислан нераспарсиваемый URI (двойное кодирование, wc@1, http-target).</li>
-    <li><b>Рекомендуемый основной сценарий сегодня:</b> подключение через WalletConnect v2 (Reown AppKit/RainbowKit) с маршрутом <code>/wc?uri=</code>, а open_url использовать как удобный «приземлить сайт внутрь кошелька» с запасной схемой.</li>
+    <li>Тост всплывает <b>внутри приложения</b> → диплинк доходит, но роутер текущей сборки iOS не принимает маршрут <code>/open_url</code>. Официальная поддержка (июль 2026) описывает вход в dApps через вкладку <b>Discover</b>, а подключение из внешних браузеров — через <b>WalletConnect</b>.</li>
+    <li>Весной–летом 2026 через домен link.trustwallet.com массово гоняли фишинг-дрейнеры (QR + Netlify-редиректы) — Trust ужесточил автооткрытие сторонних сайтов.</li>
+    <li>Пробуй по очереди: ① с coin_id → ⑤ без coin_id → ② схему. Если все дают тост — используй ручной путь или WalletConnect.</li>
+    <li><b>Ручной путь:</b> Trust → вкладка <b>Discover</b> → вставь URL в поиск вкладки браузера внутри кошелька.</li>
+    <li><b>Рабочий программный путь:</b> Connect Wallet через WalletConnect v2 (маршрут <code>/wc?uri=</code>) — его используют Reown/RainbowKit и современные адаптеры.</li>
+    <li>Вернуть маршрут официально можно репортом в <a href="https://developer.trustwallet.com/developer/get-support">Trust Developer Support</a> и листингом dApp в <a href="https://github.com/trustwallet/dapp-list">trustwallet/dapp-list</a>.</li>
   </ul>
 </div>
 
