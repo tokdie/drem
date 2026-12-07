@@ -214,28 +214,36 @@ $('trBal').onclick=async()=>{
   }catch(e){log('❌ balanceOf: '+(e.message||e),'#ef4444')}
 };
 
-/* ---------- ② WalletConnectWalletAdapter ---------- */
+/* ---------- ② TRON из Safari: walletconnect-tron@4.0.4 напрямую (esm.sh) ---------- */
 let wcTr=null;
+async function wcInit(pid){
+  const m=await import('https://esm.sh/@tronweb3/walletconnect-tron@4.0.4');
+  const C=m.WalletConnectWallet||Object.values(m).find(v=>typeof v==='function'&&/wallet/i.test(String(v.name||'')));
+  if(!C)throw new Error('нет WalletConnectWallet; экспорты: '+Object.keys(m).join(','));
+  log('🧩 walletconnect-tron@4.0.4 OK ('+Object.keys(m).filter(k=>typeof m[k]==='function').slice(0,6).join(',')+')','#22d3ee');
+  return new C({
+    network:'tron:728126428',
+    options:{projectId:pid},
+    featuredWalletIds:['4622a2b2d6af1c9844944291e5e7351a6aa24cd7b23099efac1b2fd875da31a0']
+  });
+}
 $('goB').onclick=async e=>{
   e.preventDefault();
   const pid=$('pid').value.trim();
   if(!pid){log('❌ Вставь Project ID','#ef4444');return}
   localStorage.setItem('tw_pid',pid);
-  NS=await ensureNS();if(!NS)return;
-  const wc=pick(/walletconnect/i);
-  if(!wc){log('❌ в бандле ['+Object.keys(NS).slice(0,12).join(',')+'] нет WalletConnect*','#ef4444');return}
   try{
     if(!wcTr){
-      wcTr=new wc.v({
-        network:NS.NetworkType?NS.NetworkType.Mainnet:undefined,
-        options:{projectId:pid}
-      });
+      log('⚙️ init WC…','#22d3ee');
+      wcTr=await wcInit(pid);
     }
-    log('⚙️ открываю Trust через WC…','#22d3ee');
-    await wcTr.connect();
-    $('out').textContent='✅ TRON адрес: '+wcTr.address;
-    log(`✅ подключено: ${wcTr.address}`,'#4ade80');
-  }catch(err){log('❌ WC connect: '+(err.message||err),'#ef4444')}
+    await wcTr.connect({
+      onUri:uri=>fire('https://link.trustwallet.com/wc?uri='+enc(uri),'🚀 Trust pairing','#7dd3fc')
+    });
+    const addr=wcTr.address||'(адрес не вернулся)';
+    $('out').textContent='✅ TRON адрес: '+addr;
+    log(`✅ подключено: ${addr}`,'#4ade80');
+  }catch(err){log('❌ WC: '+(err.message||err),'#ef4444')}
 };
 $('trSign2').onclick=async()=>{
   if(!wcTr){log('❌ сначала 🚀 connect','#ef4444');return}
